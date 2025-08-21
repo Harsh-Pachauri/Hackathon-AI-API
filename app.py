@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 from langchain_groq import ChatGroq
-import os
+import os, random, datetime
 
 app = Flask(__name__)
 CORS(app)  # Allow frontend requests
@@ -36,13 +36,23 @@ def roast():
 
     # Build the roast prompt
     prompt = roast_prompt.format(name=name, age=age, gender=gender)
-
+    
     # Call the LLM
     response = llm.predict(prompt)
 
+    # Generate random smell score (0–100)
+    smell_score = random.randint(0, 100)
+
+    # Generate death countdown (random within next 20 minutes)
+    minutes = random.randint(1, 20)
+    death_time = datetime.datetime.now() + datetime.timedelta(minutes=minutes)
+    death_countdown = f"You have {minutes} minutes before your shoes gas out the room ({death_time.strftime('%H:%M:%S')})."
+
     return jsonify({
         'roast': response.strip(),
-        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your shoes have been declared a public health hazard."
+        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your shoes have been declared a public health hazard.",
+        'smellScore': smell_score,
+        'deathCountdown': death_countdown
     })
 
 
