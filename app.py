@@ -1,0 +1,50 @@
+from flask import Flask, request, jsonify, session
+from flask_cors import CORS
+from langchain_groq import ChatGroq
+import os
+
+app = Flask(__name__)
+CORS(app)  # Allow frontend requests
+app.secret_key = 'super_secret_rotten_shoe_key_123'  # Needed for session memory
+
+# Set your Groq API Key (store securely in environment variables)
+os.environ["GROQ_API_KEY"]
+
+# Initialize LLM model
+llm = ChatGroq(model_name='llama-3.3-70b-versatile')
+
+# Roast system prompt
+roast_prompt = """
+You are RoastMaster3000, a brutally sarcastic AI designed to roast people's rotten shoes.
+Be funny, savage, and meme-like. Reference the person's age and gender if relevant.
+Make it sound like an internet roast, not polite.
+
+User Info:
+- Name: {name}
+- Age: {age}
+- Gender: {gender}
+
+Now roast their shoes in a hilarious, over-the-top way:
+"""
+
+@app.route('/roast', methods=['POST'])
+def roast():
+    data = request.get_json()
+    name = data.get('name', 'Anonymous')
+    age = data.get('age', 'Unknown')
+    gender = data.get('gender', 'Unknown')
+
+    # Build the roast prompt
+    prompt = roast_prompt.format(name=name, age=age, gender=gender)
+
+    # Call the LLM
+    response = llm.predict(prompt)
+
+    return jsonify({
+        'roast': response.strip(),
+        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your shoes have been declared a public health hazard."
+    })
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
