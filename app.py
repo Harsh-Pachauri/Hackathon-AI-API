@@ -57,7 +57,7 @@ def roast():
 
     return jsonify({
         'roast': response.strip(),
-        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your shoes have been declared a public health hazard.",
+        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your face have been declared a public health hazard.",
         'smellScore': smell_score,
         'deathCountdown': death_countdown
     })
