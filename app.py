@@ -1,66 +1,66 @@
-from flask import Flask, request, jsonify, session
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 from langchain_groq import ChatGroq
-import os, random, datetime
+import os
 
 app = Flask(__name__)
 CORS(app)  # Allow frontend requests
-app.secret_key = 'super_secret_rotten_shoe_key_123'  # Needed for session memory
+app.secret_key = 'super_secret_rotten_shoe_key_123'
 
-# Set your Groq API Key (store securely in environment variables)
+# Set your Groq API Key securely (make sure it's exported in environment)
 os.environ["GROQ_API_KEY"]
 
 # Initialize LLM model
 llm = ChatGroq(model_name='llama-3.3-70b-versatile')
 
-# Roast system prompt
-roast_prompt = """
-You are RoastMaster3000, a savage, sarcastic, meta, comedic, relatable, Indian (but not stereotyped) AI comedian who roasts people's faces.
-Rules for roasting:
-- Be SHORT, 1 sentence max.
-- Be SAVAGE, sarcastic, and meme-worthy.
-- Use at least ONE funny emoji (💀 🤡 🔥 🥴 🚨 🌊 etc.).
-- Always exaggerate how tragic, goofy, or cursed their face looks.
-- Mention the user's age or gender only if it makes the roast funnier.
-- Style: Internet roast / Twitter meme / dark humor.
+# Internship matching system prompt
+matching_prompt = """
+You are an internship matching engine.
+Compare the student's profile and internship requirements.
+Score the student's suitability from 0 to 100.
+Return ONLY a JSON object with keys: "score", "reasoning".
 
-User Info:
-- Name: {name}
-- Age: {age}
-- Gender: {gender}
+Student Profile:
+{name}
 
-Now generate ONE roast in this style, for example:
-"🤡 Bro’s face got the loading screen vibes… still buffering since 2005 💀"
+Internship Requirements:
+{requirements}
+
+Output must strictly be:
+{{
+  "score": <int>,
+  "reasoning": "<string>"
+}}
 """
 
 
-@app.route('/roast', methods=['POST'])
-def roast():
+@app.route('/match', methods=['POST'])
+def match():
     data = request.get_json()
-    name = data.get('name', 'Anonymous')
-    age = data.get('age', 'Unknown')
-    gender = data.get('gender', 'Unknown')
+    student_profile = data.get('student_profile', '')
+    internship_requirements = data.get('internship_requirements', '')
 
-    # Build the roast prompt
-    prompt = roast_prompt.format(name=name, age=age, gender=gender)
+    # Build the matching prompt
+    prompt = matching_prompt.format(
+        name=student_profile,
+        requirements=internship_requirements
+    )
     
     # Call the LLM
-    response = llm.predict(prompt)
+    response = llm.predict(prompt).strip()
 
-    # Generate random smell score (0–100)
-    smell_score = random.randint(0, 100)
+    try:
+        # Try parsing model output as JSON
+        import json
+        result = json.loads(response)
+    except Exception:
+        # If parsing fails, wrap response in a fallback JSON
+        result = {
+            "score": 0,
+            "reasoning": "Model did not return valid JSON. Raw response: " + response
+        }
 
-    # Generate death countdown (random within next 20 minutes)
-    minutes = random.randint(1, 20)
-    death_time = datetime.datetime.now() + datetime.timedelta(minutes=minutes)
-    death_countdown = f"You have {minutes} minutes before your shoes gas out the room ({death_time.strftime('%H:%M:%S')})."
-
-    return jsonify({
-        'roast': response.strip(),
-        'certificate': f"Certified Rotten: {name}, Age {age}, Gender {gender} - Your face have been declared a public health hazard.",
-        'smellScore': smell_score,
-        'deathCountdown': death_countdown
-    })
+    return jsonify(result)
 
 
 if __name__ == '__main__':
